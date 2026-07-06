@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATLAS — Autonomous Travel Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B1220;
+    --panel: #121B2E;
+    --panel-2: #0E1728;
+    --line: #223050;
+    --cyan: #4FD1C5;
+    --amber: #F2A65A;
+    --danger: #E5626A;
+    --text: #E7ECF3;
+    --text-dim: #8291A8;
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+  code, .mono{ font-family:'IBM Plex Mono', monospace; }
+  h1,h2,h3{ font-family:'Space Grotesk', sans-serif; margin:0; }
+  ::selection{ background: var(--cyan); color:#06110F; }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 22px;
+    border-bottom:1px solid var(--line);
+    background: linear-gradient(180deg, #0D1729, #0B1220);
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand .dot{
+    width:10px; height:10px; border-radius:50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+  .brand h1{ font-size:18px; letter-spacing:0.5px; }
+  .brand .sub{ font-size:11px; color:var(--text-dim); letter-spacing:1.5px; text-transform:uppercase; }
+  .status-pill{
+    display:flex; align-items:center; gap:8px;
+    background: var(--panel); border:1px solid var(--line);
+    padding:6px 12px; border-radius:20px; font-size:12px; color:var(--text-dim);
+  }
+  .status-pill b{ color: var(--cyan); font-weight:600; }
+  .topbar-right{ display:flex; align-items:center; gap:14px; }
+  #utcClock{ font-size:12px; color:var(--text-dim); }
+
+  /* ---------- Layout ---------- */
+  .layout{ display:flex; flex:1; min-height:0; }
+  .sidenav{
+    width:190px; flex-shrink:0;
+    border-right:1px solid var(--line);
+    background: var(--panel-2);
+    padding:16px 10px;
+  }
+  .navbtn{
+    display:flex; align-items:center; gap:10px;
+    width:100%; padding:10px 12px; margin-bottom:4px;
+    background:transparent; border:none; border-radius:8px;
+    color:var(--text-dim); font-size:13.5px; font-weight:500;
+    cursor:pointer; text-align:left; transition:.15s;
+  }
+  .navbtn:hover{ background: rgba(79,209,197,0.07); color:var(--text); }
+  .navbtn.active{ background: rgba(79,209,197,0.12); color:var(--cyan); }
+  .navbtn .ico{ width:18px; text-align:center; }
+
+  .main{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .content{ flex:1; overflow-y:auto; padding:22px 26px; }
+  .tab{ display:none; }
+  .tab.active{ display:block; animation: fadein .25s ease; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+  .pagehead{ margin-bottom:18px; }
+  .pagehead h2{ font-size:20px; }
+  .pagehead p{ color:var(--text-dim); font-size:13px; margin-top:4px; }
+
+  .card{
+    background: var(--panel); border:1px solid var(--line);
+    border-radius: var(--radius); padding:16px;
+  }
+  .grid2{ display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; }
+
+  label{ font-size:11.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:5px; }
+  input, select{
+    background: var(--panel-2); border:1px solid var(--line); color:var(--text);
+    padding:9px 10px; border-radius:7px; font-size:13.5px; font-family:inherit;
+    width:100%;
+  }
+  input:focus, select:focus{ outline:none; border-color: var(--cyan); }
+  .field{ margin-bottom:10px; flex:1; min-width:130px; }
+
+  button.btn{
+    background: var(--cyan); color:#06181A; border:none; font-weight:600;
+    padding:9px 16px; border-radius:7px; cursor:pointer; font-size:13.5px;
+    transition:.15s;
+  }
+  button.btn:hover{ filter:brightness(1.1); }
+  button.btn.secondary{ background:transparent; border:1px solid var(--line); color:var(--text); }
+  button.btn.secondary:hover{ border-color:var(--cyan); color:var(--cyan); }
+  button.btn.danger{ background:var(--danger); color:#2A0709; }
+  button.btn:focus-visible, .navbtn:focus-visible, input:focus-visible, select:focus-visible{
+    outline: 2px solid var(--cyan); outline-offset:2px;
+  }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{ text-align:left; color:var(--text-dim); font-size:11px; text-transform:uppercase; letter-spacing:0.4px; padding:6px 8px; border-bottom:1px solid var(--line); }
+  td{ padding:9px 8px; border-bottom:1px solid #1a2740; }
+  tr:last-child td{ border-bottom:none; }
+  .tag{ display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:600; }
+  .tag.cheap{ background: rgba(79,209,197,0.15); color:var(--cyan); }
+  .tag.ok{ background: rgba(242,166,90,0.15); color:var(--amber); }
+  .badge{ padding:2px 8px; border-radius:5px; font-size:10.5px; font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
+  .badge.watching{ background:rgba(79,209,197,.15); color:var(--cyan); }
+  .badge.booked{ background:rgba(120,200,120,.18); color:#8CE0A0; }
+  .badge.attention{ background:rgba(229,98,106,.18); color:var(--danger); }
+
+  .clockcard{ text-align:center; padding:20px 10px; }
+  .clockcard .time{ font-family:'IBM Plex Mono',monospace; font-size:26px; color:var(--cyan); }
+  .clockcard .city{ font-weight:600; margin-top:6px; }
+  .clockcard .date{ font-size:11.5px; color:var(--text-dim); margin-top:2px; }
+
+  .calc-display{ font-family:'IBM Plex Mono',monospace; font-size:26px; text-align:right; padding:14px; background:var(--panel-2); border-radius:8px; margin-bottom:10px; border:1px solid var(--line); overflow-x:auto; }
+  .calc-grid{ display:grid; grid-template-columns: repeat(4,1fr); gap:8px; }
+  .calc-grid button{ padding:14px 0; font-size:15px; background:var(--panel-2); color:var(--text); border:1px solid var(--line); border-radius:7px; cursor:pointer; }
+  .calc-grid button:hover{ border-color:var(--cyan); }
+  .calc-grid button.op{ color:var(--cyan); }
+  .calc-grid button.eq{ background:var(--cyan); color:#06181A; font-weight:700; }
+
+  .watchcard{ position:relative; }
+  .watch-header{ display:flex; justify-content:space-between; align-items:flex-start; }
+  .price-now{ font-family:'IBM Plex Mono',monospace; font-size:22px; color:var(--cyan); }
+  .price-target{ font-size:11.5px; color:var(--text-dim); }
+  .sparkline{ height:34px; margin-top:8px; }
+  .miniLog{ font-size:11.5px; color:var(--text-dim); margin-top:8px; font-family:'IBM Plex Mono',monospace; max-height:60px; overflow-y:auto; }
+
+  /* ---------- Console ---------- */
+  .console{
+    border-top:1px solid var(--line);
+    background: #070C16;
+    flex-shrink:0;
+    transition: height .2s;
+  }
+  .console-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:8px 16px; cursor:pointer; user-select:none;
+    border-bottom:1px solid var(--line);
+  }
+  .console-head .left{ display:flex; align-items:center; gap:10px; }
+  .console-head h3{ font-size:12px; letter-spacing:0.6px; text-transform:uppercase; color:var(--text-dim); }
+  .radar{
+    width:14px; height:14px; border-radius:50%;
+    border:2px solid var(--cyan); position:relative; overflow:hidden;
+  }
+  .radar::after{
+    content:''; position:absolute; top:0; left:50%; width:50%; height:50%;
+    background: var(--cyan); transform-origin: 0% 100%;
+    animation: sweep 4s linear infinite; opacity:.8;
+  }
+  @keyframes sweep{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+  #consoleBody{
+    height:150px; overflow-y:auto; padding:10px 16px; font-family:'IBM Plex Mono',monospace; font-size:12px;
+  }
+  .console.collapsed #consoleBody{ display:none; }
+  .logline{ padding:2px 0; display:flex; gap:8px; }
+  .logline .t{ color:#4a5d80; flex-shrink:0; }
+  .logline.info .m{ color: var(--text-dim); }
+  .logline.success .m{ color:#8CE0A0; }
+  .logline.warn .m{ color:var(--amber); }
+  .logline.error .m{ color:var(--danger); }
+  .cursor{ display:inline-block; width:7px; height:13px; background:var(--cyan); animation: blink 1s step-end infinite; vertical-align:middle; margin-left:2px; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  /* ---------- Toast ---------- */
+  #toasts{ position:fixed; top:16px; right:16px; display:flex; flex-direction:column; gap:8px; z-index:999; }
+  .toast{
+    background: var(--panel); border:1px solid var(--cyan); border-left:4px solid var(--cyan);
+    padding:12px 14px; border-radius:8px; width:280px; font-size:12.5px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: slidein .25s ease;
+  }
+  .toast.attn{ border-color:var(--danger); border-left-color:var(--danger); }
+  @keyframes slidein{ from{ transform:translateX(30px); opacity:0;} to{transform:none; opacity:1;} }
+  .toast b{ display:block; margin-bottom:3px; }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:#233252; border-radius:8px; }
+
+  @media (max-width: 760px){
+    .sidenav{ width:60px; }
+    .navbtn span.label{ display:none; }
+    .grid2{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="dot"></div>
+    <div>
+      <h1>ATLAS</h1>
+      <div class="sub">Autonomous Travel Agent</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="status-pill">Agent status: <b id="agentStatusText">ACTIVE</b> · next check in <b id="nextCheckIn" class="mono">--</b>s</div>
+    <div id="utcClock" class="mono">--</div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidenav">
+    <button class="navbtn active" data-tab="flights"><span class="ico">✈</span><span class="label">Flights</span></button>
+    <button class="navbtn" data-tab="hotels"><span class="ico">🏨</span><span class="label">Hotels</span></button>
+    <button class="navbtn" data-tab="clock"><span class="ico">🕒</span><span class="label">World Clock</span></button>
+    <button class="navbtn" data-tab="calc"><span class="ico">＋</span><span class="label">Calculator</span></button>
+    <button class="navbtn" data-tab="watch"><span class="ico">◎</span><span class="label">Watched Routes</span></button>
+    <button class="navbtn" data-tab="memory"><span class="ico">◧</span><span class="label">Memory & Prefs</span></button>
+  </div>
+
+  <div class="main">
+    <div class="content">
+
+      <!-- FLIGHTS -->
+      <div class="tab active" id="tab-flights">
+        <div class="pagehead"><h2>Flight search</h2><p>One-off manual lookup. The agent uses the same provider pool automatically in the background for watched routes.</p></div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="row">
+            <div class="field"><label>From</label><select id="flFrom"></select></div>
+            <div class="field"><label>To</label><select id="flTo"></select></div>
+            <div class="field"><label>Date</label><input type="date" id="flDate"></div>
+            <div class="field" style="flex:0 0 auto; align-self:flex-end;"><button class="btn" onclick="searchFlightsUI()">Search</button></div>
+          </div>
+        </div>
+        <div id="flightResults"></div>
+      </div>
+
+      <!-- HOTELS -->
+      <div class="tab" id="tab-hotels">
+        <div class="pagehead"><h2>Hotel comparison</h2><p>Compare cheap stays across a destination, ranked by price and value.</p></div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="row">
+            <div class="field"><label>City</label><select id="hCity"></select></div>
+            <div class="field"><label>Check-in</label><input type="date" id="hIn"></div>
+            <div class="field"><label>Check-out</label><input type="date" id="hOut"></div>
+            <div class="field" style="flex:0 0 auto; align-self:flex-end;"><button class="btn" onclick="searchHotelsUI()">Compare</button></div>
+          </div>
+        </div>
+        <div id="hotelResults"></div>
+      </div>
+
+      <!-- CLOCK -->
+      <div class="tab" id="tab-clock">
+        <div class="pagehead"><h2>World clock</h2><p>Live local time across cities in your itinerary.</p></div>
+        <div class="row" style="margin-bottom:14px;">
+          <div class="field" style="max-width:220px;"><label>Add city</label><select id="clockAddCity"></select></div>
+          <div class="field" style="flex:0 0 auto; align-self:flex-end;"><button class="btn secondary" onclick="addClockCity()">Add</button></div>
+        </div>
+        <div class="grid2" id="clockGrid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));"></div>
+      </div>
+
+      <!-- CALC -->
+      <div class="tab" id="tab-calc">
+        <div class="pagehead"><h2>Calculator & currency converter</h2><p>Quick arithmetic, plus trip-budget currency conversion.</p></div>
+        <div class="grid2">
+          <div class="card">
+            <div class="calc-display" id="calcDisplay">0</div>
+            <div class="calc-grid" id="calcGrid"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:12px; font-size:14px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.5px;">Currency converter</h3>
+            <div class="field"><label>Amount</label><input type="number" id="convAmount" value="100"></div>
+            <div class="row">
+              <div class="field"><label>From</label><select id="convFrom"></select></div>
+              <div class="field"><label>To</label><select id="convTo"></select></div>
+            </div>
+            <button class="btn secondary" onclick="doConvert()">Convert</button>
+            <div id="convResult" style="margin-top:14px; font-family:'IBM Plex Mono',monospace; font-size:20px; color:var(--cyan);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WATCH -->
+      <div class="tab" id="tab-watch">
+        <div class="pagehead"><h2>Watched routes</h2><p>Ongoing goals the agent monitors on its own. When a price drops to your target, it auto-books a mock reservation — no click required. Failed checks are retried with adjusted parameters before the agent ever asks you for help.</p></div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="row">
+            <div class="field"><label>From</label><select id="wFrom"></select></div>
+            <div class="field"><label>To</label><select id="wTo"></select></div>
+            <div class="field"><label>Auto-book below ($)</label><input type="number" id="wTarget" value="400"></div>
+            <div class="field" style="flex:0 0 auto; align-self:flex-end;"><button class="btn" onclick="addWatch()">Start watching</button></div>
+          </div>
+        </div>
+        <div id="watchList" class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));"></div>
+      </div>
+
+      <!-- MEMORY -->
+      <div class="tab" id="tab-memory">
+        <div class="pagehead"><h2>Memory & preferences</h2><p>What the agent remembers about you across sessions — stored persistently, not just for this chat.</p></div>
+        <div class="grid2" style="margin-bottom:16px;">
+          <div class="card">
+            <h3 style="font-size:14px; margin-bottom:12px;">Preferences</h3>
+            <div class="field"><label>Home city</label><select id="prefHome"></select></div>
+            <div class="field"><label>Preferred currency</label><select id="prefCurrency"></select></div>
+            <div class="field"><label>Seat preference</label>
+              <select id="prefSeat"><option>Aisle</option><option>Window</option><option>Middle</option></select>
+            </div>
+            <button class="btn secondary" onclick="savePrefs()">Save preferences</button>
+          </div>
+          <div class="card">
+            <h3 style="font-size:14px; margin-bottom:12px;">Ongoing goals</h3>
+            <div id="memGoals" style="font-size:13px; color:var(--text-dim);"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14px; margin-bottom:12px;">Trip history</h3>
+          <table id="tripTable"><thead><tr><th>Route</th><th>Date</th><th>Price</th><th>Status</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="row" style="margin-top:14px;">
+          <button class="btn secondary" onclick="resetState()">Reset all agent memory</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CONSOLE -->
+    <div class="console" id="console">
+      <div class="console-head" onclick="toggleConsole()">
+        <div class="left">
+          <div class="radar"></div>
+          <h3>Agent activity log</h3>
+        </div>
+        <div style="font-size:11px; color:var(--text-dim);" id="consoleToggleLabel">collapse ▾</div>
+      </div>
+      <div id="consoleBody"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/* =========================================================
+   DATA
+========================================================= */
+const CITIES = [
+  {code:'ADB', city:'Izmir',        tz:'Europe/Istanbul',    ccy:'TRY'},
+  {code:'IST', city:'Istanbul',     tz:'Europe/Istanbul',    ccy:'TRY'},
+  {code:'LHR', city:'London',       tz:'Europe/London',      ccy:'GBP'},
+  {code:'CDG', city:'Paris',        tz:'Europe/Paris',       ccy:'EUR'},
+  {code:'JFK', city:'New York',     tz:'America/New_York',   ccy:'USD'},
+  {code:'LAX', city:'Los Angeles',  tz:'America/Los_Angeles',ccy:'USD'},
+  {code:'HND', city:'Tokyo',        tz:'Asia/Tokyo',         ccy:'JPY'},
+  {code:'DXB', city:'Dubai',        tz:'Asia/Dubai',         ccy:'AED'},
+  {code:'SIN', city:'Singapore',    tz:'Asia/Singapore',     ccy:'SGD'},
+  {code:'SYD', city:'Sydney',       tz:'Australia/Sydney',   ccy:'AUD'},
+];
+const AIRLINES = ['AeroLume','Skyward Air','NimbusJet','BlueHorizon','Continental Wing','Meridian Air'];
+const PROVIDERS = ['FarePulse API','SkyScanX API','GlobeFare API'];
+const HOTEL_NAMES = ['Harbor View Inn','The Grand Meridian','Cozy Nest Hostel','Central Plaza Hotel','Azure Bay Resort','Old Town Suites','Skyline Tower Hotel','Garden Court Lodge'];
+const RATES = { USD:1, EUR:0.92, GBP:0.79, JPY:157, TRY:32.6, AED:3.67, AUD:1.53, SGD:1.35 };
+
+const MAX_RETRIES = 3;
+const TICK_MS = 9000; // demo-accelerated "check cycle" (represents e.g. an hourly check in production)
+
+/* =========================================================
+   STATE + PERSISTENCE (window.storage — survives across sessions)
+========================================================= */
+let state = null;
+let nextCheckSeconds = TICK_MS/1000;
+
+function seedState(){
+  return {
+    preferences:{ homeCity:'ADB', currency:'USD', seatPref:'Aisle' },
+    clockCities: ['ADB','LHR','JFK','HND'],
+    trips: [
+      {id:'t1', from:'ADB', to:'LHR', date:'2026-03-12', price:312, status:'completed'},
+      {id:'t2', from:'ADB', to:'DXB', date:'2026-05-02', price:198, status:'completed'},
+    ],
+    watchedRoutes: [
+      {id:'w'+Date.now(), from:'ADB', to:'JFK', target:600, current:742, provider:PROVIDERS[0],
+       history:[{t:Date.now()-3600000,price:780},{t:Date.now()-1800000,price:760}],
+       status:'watching', retries:0, lastChecked:null}
+    ],
+    log: [{t:Date.now(), level:'info', msg:'Agent initialized. Loaded 1 watched route from memory.'}]
+  };
+}
+
+async function loadState(){
+  try{
+    const raw = localStorage.getItem('atlas_state_v1');
+    if(!raw) throw new Error('no saved state');
+    state = JSON.parse(raw);
+  }catch(e){
+    state = seedState();
+    await persist();
+  }
+}
+async function persist(){
+  try{ localStorage.setItem('atlas_state_v1', JSON.stringify(state)); }
+  catch(e){ console.error('persist failed', e); }
+}
+
+/* =========================================================
+   UTIL
+========================================================= */
+function cityObj(code){ return CITIES.find(c=>c.code===code); }
+function cityLabel(code){ const c=cityObj(code); return c? `${c.city} (${c.code})` : code; }
+function fmtMoney(n, ccy){ return `${ccy||'USD'} ${Number(n).toFixed(2)}`; }
+function fmtTimeAgo(ts){
+  const s = Math.floor((Date.now()-ts)/1000);
+  if(s<60) return s+'s ago';
+  if(s<3600) return Math.floor(s/60)+'m ago';
+  return Math.floor(s/3600)+'h ago';
+}
+function seedRand(str){
+  let h=0; for(let i=0;i<str.length;i++){ h = (h*31 + str.charCodeAt(i))>>>0; }
+  return h;
+}
+function basePriceFor(from,to){
+  const h = seedRand(from+to);
+  return 180 + (h % 700); // 180 - 880
+}
+
+function log(level, msg){
+  state.log.push({t:Date.now(), level, msg});
+  if(state.log.length>300) state.log.shift();
+  renderConsole();
+  persist();
+}
+function toast(title, msg, attn){
+  const el = document.createElement('div');
+  el.className = 'toast'+(attn?' attn':'');
+  el.innerHTML = `<b>${title}</b>${msg}`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>el.remove(), 6000);
+}
+
+/* =========================================================
+   MOCK "APIs" — deliberately unreliable, to exercise self-correction
+========================================================= */
+function mockFetchFlightPrice(from, to, provider){
+  return new Promise((resolve, reject)=>{
+    const latency = 300 + Math.random()*500;
+    setTimeout(()=>{
+      // simulate transient provider failures ~22% of the time
+      if(Math.random() < 0.22){
+        reject(new Error(`${provider} timed out`));
+        return;
+      }
+      const base = basePriceFor(from,to);
+      const drift = (Math.random()-0.55) * 60; // slight downward bias over time for demo satisfaction
+      const price = Math.max(120, Math.round(base + drift));
+      resolve(price);
+    }, latency);
+  });
+}
+
+function mockSearchFlights(from,to,date){
+  const base = basePriceFor(from,to);
+  const n = 3 + Math.floor(Math.random()*3);
+  const offers = [];
+  for(let i=0;i<n;i++){
+    const airline = AIRLINES[Math.floor(Math.random()*AIRLINES.length)];
+    const price = Math.max(99, Math.round(base + (Math.random()-0.5)*140));
+    const stops = Math.random()<0.5 ? 0 : (Math.random()<0.8?1:2);
+    const durH = 2 + Math.floor(Math.random()*12);
+    offers.push({airline, price, stops, duration: `${durH}h ${Math.floor(Math.random()*59)}m`});
+  }
+  offers.sort((a,b)=>a.price-b.price);
+  return offers;
+}
+
+function mockSearchHotels(city){
+  const n = 5;
+  const list = [];
+  for(let i=0;i<n;i++){
+    const name = HOTEL_NAMES[(seedRand(city)+i)%HOTEL_NAMES.length];
+    const price = 40 + Math.round(Math.random()*260);
+    const rating = (3 + Math.random()*2).toFixed(1);
+    const distance = (0.2 + Math.random()*4.5).toFixed(1);
+    list.push({name, price, rating, distance});
+  }
+  list.sort((a,b)=>a.price-b.price);
+  return list;
+}
+
+function mockBookFlight(route, price){
+  return { id:'t'+Date.now(), from:route.from, to:route.to,
+           date: new Date(Date.now()+1000*3600*24*20).toISOString().slice(0,10),
+           price, status:'auto-booked' };
+}
+
+/* =========================================================
+   AUTONOMOUS AGENT LOOP — runs on its own, no user click required
+========================================================= */
+async function agentTick(){
+  for(const route of state.watchedRoutes){
+    if(route.status !== 'watching') continue;
+    await checkRoute(route);
+  }
+  await persist();
+  renderWatch();
+  renderMemory();
+}
+
+async function checkRoute(route){
+  try{
+    const price = await mockFetchFlightPrice(route.from, route.to, route.provider);
+    route.current = price;
+    route.lastChecked = Date.now();
+    route.retries = 0;
+    route.history.push({t:Date.now(), price});
+    if(route.history.length>24) route.history.shift();
+    log('info', `Checked ${route.from}→${route.to} via ${route.provider}: $${price}`);
+
+    if(price <= route.target){
+      const trip = mockBookFlight(route, price);
+      state.trips.push(trip);
+      route.status = 'booked';
+      log('success', `Threshold met on ${route.from}→${route.to} ($${price} ≤ $${route.target}). Auto-booking executed — no human step required.`);
+      toast('Auto-booked ✈', `${cityLabel(route.from)} → ${cityLabel(route.to)} for $${price}`, false);
+    }
+  }catch(err){
+    route.retries = (route.retries||0) + 1;
+    const oldProvider = route.provider;
+    const idx = PROVIDERS.indexOf(route.provider);
+    route.provider = PROVIDERS[(idx+1) % PROVIDERS.length];
+    log('warn', `${oldProvider} failed for ${route.from}→${route.to} (attempt ${route.retries}/${MAX_RETRIES}): ${err.message}. Switching provider to ${route.provider} and retrying.`);
+
+    if(route.retries >= MAX_RETRIES){
+      route.status = 'needs_attention';
+      log('error', `${route.from}→${route.to} failed ${MAX_RETRIES} consecutive checks across providers. Pausing this route and asking for human review.`);
+      toast('Needs your attention', `Route ${cityLabel(route.from)} → ${cityLabel(route.to)} could not be checked after ${MAX_RETRIES} tries.`, true);
+    }
+  }
+}
+
+function resumeRoute(id){
+  const r = state.watchedRoutes.find(w=>w.id===id);
+  if(!r) return;
+  r.status='watching'; r.retries=0;
+  log('info', `Human review complete — resuming autonomous monitoring for ${r.from}→${r.to}.`);
+  persist(); renderWatch();
+}
+function removeRoute(id){
+  state.watchedRoutes = state.watchedRoutes.filter(w=>w.id!==id);
+  log('info', `Watched route removed by user.`);
+  persist(); renderWatch(); renderMemory();
+}
+function addWatch(){
+  const from = document.getElementById('wFrom').value;
+  const to = document.getElementById('wTo').value;
+  const target = Number(document.getElementById('wTarget').value)||400;
+  if(from===to){ toast('Invalid route','Origin and destination must differ.', true); return; }
+  const route = {id:'w'+Date.now(), from, to, target, current:null, provider:PROVIDERS[0],
+                 history:[], status:'watching', retries:0, lastChecked:null};
+  state.watchedRoutes.push(route);
+  log('info', `New goal added: watch ${cityLabel(from)} → ${cityLabel(to)}, auto-book below $${target}.`);
+  persist(); renderWatch(); renderMemory();
+  checkRoute(route).then(()=>{ persist(); renderWatch(); renderMemory(); });
+}
+
+/* =========================================================
+   RENDER: console
+========================================================= */
+function renderConsole(){
+  const el = document.getElementById('consoleBody');
+  el.innerHTML = state.log.slice().reverse().map(l=>{
+    const time = new Date(l.t).toLocaleTimeString();
+    return `<div class="logline ${l.level}"><span class="t">${time}</span><span class="m">${l.msg}</span></div>`;
+  }).join('') + `<div class="logline"><span class="t"></span><span class="cursor"></span></div>`;
+}
+function toggleConsole(){
+  const c = document.getElementById('console');
+  c.classList.toggle('collapsed');
+  document.getElementById('consoleToggleLabel').textContent = c.classList.contains('collapsed') ? 'expand ▸' : 'collapse ▾';
+}
+
+/* =========================================================
+   RENDER: flights tab
+========================================================= */
+function populateCitySelects(){
+  const selects = ['flFrom','flTo','hCity','wFrom','wTo','clockAddCity','prefHome'];
+  selects.forEach(id=>{
+    const el = document.getElementById(id);
+    el.innerHTML = CITIES.map(c=>`<option value="${c.code}">${c.city} (${c.code})</option>`).join('');
+  });
+  document.getElementById('flTo').value = 'LHR';
+  document.getElementById('wTo').value = 'JFK';
+  const ccySel = ['convFrom','convTo','prefCurrency'];
+  ccySel.forEach(id=>{
+    document.getElementById(id).innerHTML = Object.keys(RATES).map(c=>`<option value="${c}">${c}</option>`).join('');
+  });
+  document.getElementById('convTo').value='EUR';
+}
+
+function searchFlightsUI(){
+  const from = document.getElementById('flFrom').value;
+  const to = document.getElementById('flTo').value;
+  const box = document.getElementById('flightResults');
+  box.innerHTML = `<div class="card">Searching providers…</div>`;
+  setTimeout(()=>{
+    const offers = mockSearchFlights(from,to);
+    box.innerHTML = `<div class="card"><table><thead><tr><th>Airline</th><th>Stops</th><th>Duration</th><th>Price</th></tr></thead><tbody>
+      ${offers.map((o,i)=>`<tr><td>${o.airline}</td><td>${o.stops===0?'Nonstop':o.stops+' stop'}</td><td>${o.duration}</td>
+      <td>$${o.price} ${i===0?'<span class="tag cheap">Best price</span>':''}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  }, 500);
+}
+
+/* =========================================================
+   RENDER: hotels tab
+========================================================= */
+function searchHotelsUI(){
+  const city = document.getElementById('hCity').value;
+  const box = document.getElementById('hotelResults');
+  box.innerHTML = `<div class="card">Comparing stays in ${cityLabel(city)}…</div>`;
+  setTimeout(()=>{
+    const list = mockSearchHotels(city);
+    box.innerHTML = `<div class="card"><table><thead><tr><th>Hotel</th><th>Rating</th><th>Distance</th><th>Price / night</th></tr></thead><tbody>
+      ${list.map((h,i)=>`<tr><td>${h.name}</td><td>★ ${h.rating}</td><td>${h.distance} km</td>
+      <td>$${h.price} ${i===0?'<span class="tag cheap">Cheapest</span>':(h.price<list[0].price*1.15?'<span class="tag ok">Good value</span>':'')}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  }, 450);
+}
+
+/* =========================================================
+   RENDER: world clock
+========================================================= */
+function addClockCity(){
+  const code = document.getElementById('clockAddCity').value;
+  if(!state.clockCities.includes(code)) state.clockCities.push(code);
+  persist(); renderClocks();
+}
+function removeClockCity(code){
+  state.clockCities = state.clockCities.filter(c=>c!==code);
+  persist(); renderClocks();
+}
+function renderClocks(){
+  const grid = document.getElementById('clockGrid');
+  grid.innerHTML = state.clockCities.map(code=>{
+    const c = cityObj(code);
+    return `<div class="card clockcard" data-tz="${c.tz}" data-code="${code}">
+      <div class="time">--:--:--</div>
+      <div class="city">${c.city}</div>
+      <div class="date">--</div>
+      <div style="margin-top:8px;"><button class="btn secondary" style="padding:4px 10px; font-size:11px;" onclick="removeClockCity('${code}')">Remove</button></div>
+    </div>`;
+  }).join('');
+  tickClocks();
+}
+function tickClocks(){
+  document.querySelectorAll('.clockcard').forEach(card=>{
+    const tz = card.dataset.tz;
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString('en-GB', {timeZone:tz});
+    const dateStr = now.toLocaleDateString('en-US', {timeZone:tz, weekday:'short', month:'short', day:'numeric'});
+    card.querySelector('.time').textContent = timeStr;
+    card.querySelector('.date').textContent = dateStr;
+  });
+  document.getElementById('utcClock').textContent = new Date().toUTCString().slice(17,25) + ' UTC';
+}
+
+/* =========================================================
+   CALCULATOR
+========================================================= */
+let calcExpr = '';
+function buildCalc(){
+  const keys = ['7','8','9','÷','4','5','6','×','1','2','3','−','0','.','=','+'];
+  const grid = document.getElementById('calcGrid');
+  grid.innerHTML = '';
+  keys.forEach(k=>{
+    const b = document.createElement('button');
+    b.textContent = k;
+    if('÷×−+'.includes(k)) b.className='op';
+    if(k==='=') b.className='eq';
+    b.onclick = ()=>calcPress(k);
+    grid.appendChild(b);
+  });
+  const clr = document.createElement('button');
+  clr.textContent='C'; clr.style.gridColumn='span 4'; clr.className='op';
+  clr.onclick = ()=>{ calcExpr=''; document.getElementById('calcDisplay').textContent='0'; };
+  grid.appendChild(clr);
+}
+function calcPress(k){
+  const map = {'÷':'/', '×':'*', '−':'-'};
+  if(k==='='){
+    try{
+      const safe = calcExpr.replace(/[^-+*/.0-9]/g,'');
+      const result = Function('"use strict";return ('+safe+')')();
+      calcExpr = String(result);
+    }catch(e){ calcExpr = 'Error'; }
+  } else {
+    calcExpr += (map[k]||k);
+  }
+  document.getElementById('calcDisplay').textContent = calcExpr || '0';
+}
+function doConvert(){
+  const amt = Number(document.getElementById('convAmount').value)||0;
+  const from = document.getElementById('convFrom').value;
+  const to = document.getElementById('convTo').value;
+  const usd = amt / RATES[from];
+  const result = usd * RATES[to];
+  document.getElementById('convResult').textContent = `${amt} ${from} = ${result.toFixed(2)} ${to}`;
+}
+
+/* =========================================================
+   RENDER: watched routes
+========================================================= */
+function sparkline(history){
+  if(history.length<2) return '<svg class="sparkline" width="100%" height="34"></svg>';
+  const w=260,h=34;
+  const prices = history.map(p=>p.price);
+  const min=Math.min(...prices), max=Math.max(...prices);
+  const pts = history.map((p,i)=>{
+    const x = (i/(history.length-1))*w;
+    const y = max===min ? h/2 : h - ((p.price-min)/(max-min))*h;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  return `<svg class="sparkline" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polyline fill="none" stroke="#4FD1C5" stroke-width="2" points="${pts}"/>
+  </svg>`;
+}
+function renderWatch(){
+  const box = document.getElementById('watchList');
+  if(state.watchedRoutes.length===0){
+    box.innerHTML = `<div class="card" style="color:var(--text-dim);">No routes being watched yet. Add one above — the agent will check it automatically every cycle.</div>`;
+    return;
+  }
+  box.innerHTML = state.watchedRoutes.map(r=>{
+    const badgeClass = r.status==='booked'?'booked':(r.status==='needs_attention'?'attention':'watching');
+    const badgeText = r.status==='booked'?'Booked':(r.status==='needs_attention'?'Needs attention':'Watching');
+    return `<div class="card watchcard">
+      <div class="watch-header">
+        <div>
+          <b>${cityLabel(r.from)} → ${cityLabel(r.to)}</b><br>
+          <span class="price-target">Auto-book below $${r.target}</span>
+        </div>
+        <span class="badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="price-now">${r.current? '$'+r.current : '—'}</div>
+      ${sparkline(r.history)}
+      <div class="miniLog">
+        ${r.lastChecked? 'Last checked '+fmtTimeAgo(r.lastChecked)+' via '+r.provider : 'Not checked yet'}
+        ${r.retries>0 && r.status==='watching' ? `<br><span style="color:var(--amber)">Retry ${r.retries}/${MAX_RETRIES} in progress</span>` : ''}
+      </div>
+      <div class="row" style="margin-top:10px;">
+        ${r.status==='needs_attention' ? `<button class="btn" style="padding:6px 12px; font-size:12px;" onclick="resumeRoute('${r.id}')">Review & resume</button>` : ''}
+        <button class="btn secondary" style="padding:6px 12px; font-size:12px;" onclick="removeRoute('${r.id}')">Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* =========================================================
+   RENDER: memory & prefs
+========================================================= */
+function savePrefs(){
+  state.preferences = {
+    homeCity: document.getElementById('prefHome').value,
+    currency: document.getElementById('prefCurrency').value,
+    seatPref: document.getElementById('prefSeat').value,
+  };
+  persist();
+  toast('Preferences saved', 'The agent will remember this for future sessions.', false);
+}
+function renderMemory(){
+  document.getElementById('prefHome').value = state.preferences.homeCity;
+  document.getElementById('prefCurrency').value = state.preferences.currency;
+  document.getElementById('prefSeat').value = state.preferences.seatPref;
+
+  const goals = document.getElementById('memGoals');
+  const active = state.watchedRoutes.filter(r=>r.status!=='booked');
+  goals.innerHTML = active.length ? active.map(r=>
+    `<div style="margin-bottom:8px;">• Watching <b style="color:var(--text)">${cityLabel(r.from)} → ${cityLabel(r.to)}</b>, auto-book below $${r.target} <span class="badge ${r.status==='needs_attention'?'attention':'watching'}">${r.status==='needs_attention'?'needs attention':'active'}</span></div>`
+  ).join('') : 'No ongoing goals right now.';
+
+  const tbody = document.querySelector('#tripTable tbody');
+  tbody.innerHTML = state.trips.slice().reverse().map(t=>
+    `<tr><td>${cityLabel(t.from)} → ${cityLabel(t.to)}</td><td>${t.date}</td><td>$${t.price}</td>
+     <td>${t.status==='auto-booked'? '<span class="badge booked">Auto-booked</span>' : t.status}</td></tr>`
+  ).join('');
+}
+
+function resetState(){
+  if(!confirm('This clears all remembered trips, preferences and watched routes. Continue?')) return;
+  state = seedState();
+  persist();
+  renderAll();
+  log('info','Agent memory was reset by the user.');
+}
+
+/* =========================================================
+   TABS
+========================================================= */
+document.querySelectorAll('.navbtn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.navbtn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* =========================================================
+   AGENT COUNTDOWN DISPLAY
+========================================================= */
+function startCountdown(){
+  setInterval(()=>{
+    nextCheckSeconds -= 1;
+    if(nextCheckSeconds<=0) nextCheckSeconds = TICK_MS/1000;
+    document.getElementById('nextCheckIn').textContent = nextCheckSeconds;
+  }, 1000);
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+function renderAll(){
+  renderConsole();
+  renderWatch();
+  renderMemory();
+  renderClocks();
+}
+
+async function init(){
+  await loadState();
+  populateCitySelects();
+  buildCalc();
+  renderAll();
+  setInterval(tickClocks, 1000);
+  tickClocks();
+  startCountdown();
+  agentTick(); // run one cycle immediately so autonomy is visible right away
+  setInterval(agentTick, TICK_MS);
+}
+init();
+</script>
+</body>
+</html>
